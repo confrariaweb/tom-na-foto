@@ -1,15 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { analisar } from "../public/fusao.js";
-import { novaPose, GESTOS } from "../src/prompt.js";
+import { novaPose, montarPrompt, GESTOS } from "../src/prompt.js";
+import { proximaFrase, TOTAL_FRASES } from "../public/frases.js";
 
 const W = 240, H = 180;
 const fundo = (x, y, k) => 120 + 50 * Math.sin(x / 9 + k) + 40 * Math.cos(y / 7) + 20 * Math.sin((x + y) / 4);
-function cena({ dx = 0, dy = 0, ganho = 1, tom = false, extra = false } = {}) {
+function cena({ dx = 0, dy = 0, ganho = 1, tom = false, extra = false, amigo = null } = {}) {
   const data = new Uint8ClampedArray(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let k = 0; k < 4; k++) {
     let v = k === 3 ? 255 : fundo(x - dx, y - dy, k) * ganho;
     if (tom && k < 3 && x > 150 && x < 200 && y > 60) v = [20, 60, 230][k];
+    if (amigo !== null && k < 3 && x >= amigo && x < amigo + 40 && y > 50) v = [200, 40, 40][k];
     if (extra && k < 3 && x > 10 && x < 30 && y > 10 && y < 30) v = [0, 255, 0][k];
     data[(y * W + x) * 4 + k] = v;
   }
@@ -25,6 +27,21 @@ test("recorta o Tom e descarta mudança indevida, mesmo com desvio de posição 
   assert.ok(em(r.mascara, 172, H - 1) > 0.9);
   assert.equal(em(r.mascara, 20, 20), 0);
   assert.equal(em(r.mascara, 80, 100), 0);
+});
+test("quando a IA afasta um amigo, ele vem inteiro, sem sobras da posição antiga", () => {
+  const antes = cena({ amigo: 105 }), depois = cena({ amigo: 90, tom: true, extra: true });
+  const { mascara } = analisar(antes, depois);
+  for (const x of [94, 100, 134, 140, 172]) assert.ok(em(mascara, x, 120) > 0.95, `x=${x}`);
+  assert.equal(em(mascara, 20, 20), 0);
+});
+test("aceita poses antigas do banco, que não tinham lugar", () => {
+  const p = novaPose(["a thumbs up at chest height|a big open laugh"]);
+  assert.equal(p.split("|").length, 3);
+  assert.ok(!montarPrompt(p).includes("undefined"));
+});
+test("as frases só se repetem depois que todas saíram", () => {
+  assert.equal(TOTAL_FRASES, 30);
+  for (let v = 0; v < 20; v++) assert.equal(new Set(Array.from({ length: 30 }, proximaFrase)).size, 30);
 });
 test("avisa quando a IA devolve a foto sem o Tom", () => {
   assert.equal(analisar(cena(), cena({ dx: 2 })).cobertura, 0);

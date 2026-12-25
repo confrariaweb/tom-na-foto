@@ -142,12 +142,22 @@ export function acharTom(orig, ger, cor) {
   const validas = lista.filter((c) => forte[c.id] > total * 0.0004);
   if (!validas.length) return { mascara: new Float32Array(total), cobertura: 0 };
   const maior = validas.reduce((a, b) => (forte[b.id] > forte[a.id] ? b : a));
-  // Partes soltas perto do Tom (a mão no ombro de alguém) ficam; as distantes
-  // são mudanças que a IA não devia ter feito, e voltam ao original.
-  const mx = (maior.x1 - maior.x0) * 0.45, my = h * 0.05;
-  const ficam = new Set(validas.filter((c) =>
-    c.x1 >= maior.x0 - mx && c.x0 <= maior.x1 + mx &&
-    c.y1 >= maior.y0 - my && c.y0 <= maior.y1 + my).map((c) => c.id));
+  // A IA pode afastar alguém ou mudar um braço para encaixar o Tom. Quem se moveu
+  // aparece como várias partes, então seguimos de vizinho em vizinho: assim a pessoa
+  // vem inteira. O que mudou longe disso volta ao original.
+  const mx = Math.max((maior.x1 - maior.x0) * 0.7, w * 0.05), my = h * 0.05;
+  const perto = (a, b) =>
+    a.x1 >= b.x0 - mx && a.x0 <= b.x1 + mx && a.y1 >= b.y0 - my && a.y0 <= b.y1 + my;
+  const ficam = new Set([maior.id]), fila = [maior];
+  while (fila.length) {
+    const atual = fila.pop();
+    for (const c of validas) {
+      if (ficam.has(c.id) || !perto(c, atual)) continue;
+      ficam.add(c.id);
+      // Só partes grandes puxam as próximas; um detalhe solto não abre caminho.
+      if (c.area > total * 0.004) fila.push(c);
+    }
+  }
 
   let m = new Float32Array(total);
   for (let i = 0; i < total; i++) m[i] = ficam.has(rot[i]) ? 1 : 0;

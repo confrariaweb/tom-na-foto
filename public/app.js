@@ -1,7 +1,7 @@
 import { preparar, juntar, paraBlob } from "./imagem.js";
+import { proximaFrase } from "./frases.js";
 
 const $ = (id) => document.getElementById(id);
-const ESPERA = ["Avisando o Tom…", "Ele estava distraído…", "Agora ele viu a mensagem…", "Pedindo para ele chegar mais perto…", "Conferindo se é ele mesmo…", "Quase lá, ele piscou…"];
 
 let foto = null;         // { original, envio, proporcao, corte }
 let resultado = null;    // canvas com o Tom na foto
@@ -65,9 +65,8 @@ addEventListener("drop", (e) => {
 
 $("colocar").onclick = $("outra").onclick = async () => {
   ocupado = true; mostrar();
-  let i = 0;
-  avisar(ESPERA[0]);
-  const relogio = setInterval(() => avisar(ESPERA[++i % ESPERA.length]), 5000);
+  avisar(proximaFrase());
+  const relogio = setInterval(() => avisar(proximaFrase()), 5000);
   let mensagem = "", falhou = false;
   try {
     const r = await api(`foto?proporcao=${foto.proporcao}`, { method: "POST", body: foto.envio });

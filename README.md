@@ -6,7 +6,7 @@ App (navegador e PWA) que coloca o Tom nas fotos em que ele não saiu.
 
 1. O navegador prepara a foto e manda para o Worker.
 2. O Worker junta a referência do Tom, sorteia uma pose que não saiu nas últimas 10 fotos e chama o modelo no OpenRouter.
-3. O navegador compara o resultado com a original, recorta só a região do Tom e cola na foto original. O resto continua sendo a original.
+3. O navegador compara o resultado com a original, recorta o Tom e quem precisou se ajustar para ele caber, e cola na foto original. O resto continua sendo a original.
 
 A única referência do Tom é `src/referencias/tom-original.jpg`. Os arquivos `.txt` ao lado são os quadros dela, sem os letreiros, no formato que vai para a IA. O app não aceita outras referências.
 

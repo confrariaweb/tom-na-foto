@@ -1,6 +1,6 @@
 // Rede primeiro, para sempre abrir a versão nova; cache só quando está sem internet.
 const CACHE = "tom-na-foto-1";
-const BASE = ["/", "/estilo.css", "/app.js", "/imagem.js", "/fusao.js", "/fontes/bowlby.woff2", "/fontes/figtree.woff2"];
+const BASE = ["/", "/estilo.css", "/app.js", "/imagem.js", "/fusao.js", "/frases.js", "/fontes/bowlby.woff2", "/fontes/figtree.woff2"];
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)));

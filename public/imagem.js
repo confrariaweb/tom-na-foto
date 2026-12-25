@@ -76,7 +76,7 @@ export async function juntar({ original, corte }, blobGerado) {
   const { alinhamento: { s, dx, dy }, cor, mascara, cobertura } = analisar(pixels(po), pixels(pg));
   if (cobertura < 0.004) throw new Error("A IA devolveu a foto sem o Tom. Tente de novo.");
   // Mudança em quase tudo: não há como separar o Tom e manter o resto da original.
-  if (cobertura > 0.7) throw new Error("A IA mexeu na foto toda, então descartamos o resultado. Tente de novo.");
+  if (cobertura > 0.92) throw new Error("A IA mexeu na foto toda, então descartamos o resultado. Tente de novo.");
 
   const [cam, gc] = tela(W, H);
   const k = W / po.width;
