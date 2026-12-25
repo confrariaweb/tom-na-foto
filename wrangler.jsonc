@@ -13,7 +13,7 @@
   "vars": {
     "MODELO": "google/gemini-nano-banana-3",
     "RESOLUCAO": "2K",
-    "LIMITE_DIARIO": "40"
+    "LIMITE_DIARIO": "30"
   },
   // OPENROUTER_API_KEY é um segredo: cadastre no painel da Cloudflare.
   "observability": { "enabled": true }

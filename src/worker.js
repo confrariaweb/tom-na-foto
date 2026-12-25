@@ -26,7 +26,7 @@ async function prepararBanco(db) {
 }
 
 const hoje = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-const limiteDiario = (env) => Number(env.LIMITE_DIARIO) || 40;
+const limiteDiario = (env) => Number(env.LIMITE_DIARIO) || 30;
 
 async function lerFoto(request, maximo) {
   if (Number(request.headers.get("content-length")) > maximo) return null;
