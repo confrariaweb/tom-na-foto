@@ -9,7 +9,11 @@ const TESTES = {
   atual: {},
   "1k": { resolucao: "1K" },
   lite: { modelo: "google/gemini-3.1-flash-lite-image", resolucao: "1K" },
-  muse: { modelo: "meta/muse-image-2" },
+  // Em 2K a Meta pode recusar por excesso de pixels.
+  muse: { modelo: "meta/muse-image-2", resolucao: "1K" },
+  seedream: { modelo: "bytedance-seed/seedream-5-5", resolucao: "2K" },
+  // O GPT recusa "resolution"; quem define o nível de detalhe é "quality".
+  gpt: { modelo: "openai/gpt-image-2.6-sunburst", resolucao: undefined, qualidade: "high" },
 };
 
 const PROPORCOES = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
@@ -60,13 +64,23 @@ function mensagemDoOpenRouter(status) {
   return "A IA não respondeu. Tente de novo em instantes.";
 }
 
+function motivo(texto) {
+  try {
+    const { message, metadata } = JSON.parse(texto).error;
+    const bruto = metadata?.raw;
+    return [message, typeof bruto === "string" ? bruto : bruto && JSON.stringify(bruto)].filter(Boolean).join(" | ").slice(0, 400);
+  } catch {
+    return texto.slice(0, 400);
+  }
+}
+
 async function colocarTom(request, env, url) {
   if (!env.OPENROUTER_API_KEY) return erro("Falta cadastrar o segredo OPENROUTER_API_KEY na Cloudflare.", 503);
   const proporcao = url.searchParams.get("proporcao");
   if (!PROPORCOES.includes(proporcao)) return erro("Formato de foto não aceito.", 400);
   const teste = url.searchParams.get("teste");
   if (teste && !Object.hasOwn(TESTES, teste)) return erro("Esse teste não existe.", 400);
-  const { modelo = env.MODELO, resolucao = env.RESOLUCAO } = TESTES[teste] ?? {};
+  const { modelo, resolucao, qualidade } = { modelo: env.MODELO, resolucao: env.RESOLUCAO, ...TESTES[teste] };
   const foto = await lerFoto(request, MAX_FOTO);
   if (!foto) return erro("Não deu para ler essa foto. Tente outra, em JPG ou PNG.", 400);
 
@@ -89,6 +103,7 @@ async function colocarTom(request, env, url) {
     model: modelo,
     prompt: montarPrompt(pose),
     resolution: resolucao,
+    quality: qualidade,
     aspect_ratio: proporcao,
     n: 1,
   }).slice(0, -1);
@@ -109,9 +124,12 @@ async function colocarTom(request, env, url) {
     console.error("openrouter sem resposta", e.message);
   }
   if (!resposta?.ok) {
-    if (resposta) console.error("openrouter", resposta.status, (await resposta.text()).slice(0, 500));
+    const detalhe = resposta ? (await resposta.text()).slice(0, 2000) : "sem resposta";
+    console.error("openrouter", modelo, resposta?.status, detalhe);
     await devolverUso(env, dia);
-    return erro(mensagemDoOpenRouter(resposta?.status), 502);
+    const mensagem = mensagemDoOpenRouter(resposta?.status);
+    // Nos links de teste, mostra também o motivo que o modelo deu.
+    return erro(teste ? `${mensagem} Motivo (${resposta?.status ?? "rede"}): ${motivo(detalhe)}` : mensagem, 502);
   }
   await env.DB.prepare("INSERT INTO poses (pose) VALUES (?)").bind(pose).run();
   // Repassa a resposta sem abrir: o navegador decodifica a imagem.

@@ -47,7 +47,11 @@ Abra o app com um destes endereços. O tempo de cada foto aparece no final. As o
 - `/?teste=atual`: o modelo padrão
 - `/?teste=1k`: o modelo padrão em 1K
 - `/?teste=lite`: Nano Banana 2 Lite, em 1K
-- `/?teste=muse`: Muse Image 2
+- `/?teste=muse`: Muse Image 2, em 1K
+- `/?teste=seedream`: Seedream 5.5, em 2K
+- `/?teste=gpt`: GPT Image 2.6 Sunburst, qualidade alta
+
+Se o modelo recusar a foto, o motivo que ele deu aparece na tela.
 
 ## Rodar no computador
 
