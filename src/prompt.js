@@ -42,8 +42,8 @@ export function novaPose(recentes = []) {
 }
 
 const ANGULOS = {
-  rosto: "front view of his face",
-  perfil: "his face in profile or three-quarter view",
+  rosto: "close-up of his face from the front. This is the main reference for his identity",
+  perfil: "seen from the side; if there is a second figure, it is Tom himself from behind",
   corpo: "his full body, showing build and height",
   sorriso: "another photo of him, with a different expression",
 };
@@ -57,6 +57,7 @@ Image 1 is the photo to edit. The other images are only references of what Tom l
 ${refs}
 
 TOM'S IDENTITY (most important)
+- The references all show the same single man. Add him only once.
 - He must be immediately recognizable as the same man in the references: same face shape, eyes, nose, mouth, ears, hairline, hair, facial hair, skin tone, age, marks, glasses if he wears them, and body build.
 - Do not beautify, slim, rejuvenate or stylize him. Correct anatomy, natural hands with five fingers.
 - Do not copy the background, lighting or pose of the references.

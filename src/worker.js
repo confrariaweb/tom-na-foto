@@ -1,4 +1,11 @@
 import { montarPrompt, novaPose } from "./prompt.js";
+import rosto from "./referencias/rosto.txt";
+import perfil from "./referencias/perfil.txt";
+import corpo from "./referencias/corpo.txt";
+
+// Referências que já vêm com o app. Ficam aqui, e não em public/, para não
+// virarem arquivos com endereço próprio. Uma foto enviada pelo app substitui a do mesmo lugar.
+const PADRAO = { rosto, perfil, corpo };
 
 const SLOTS = ["rosto", "perfil", "corpo", "sorriso"];
 const PROPORCOES = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
@@ -37,7 +44,8 @@ async function estado(env) {
   ]);
   const usadas = uso.results[0]?.total ?? 0;
   return json({
-    fotos: fotos.results.map((f) => f.slot),
+    fotos: [...new Set([...Object.keys(PADRAO), ...fotos.results.map((f) => f.slot)])],
+    trocadas: fotos.results.map((f) => f.slot),
     restantes: Math.max(0, limiteDiario(env) - usadas),
   });
 }
@@ -46,8 +54,9 @@ async function fotosDoTom(request, env, slot) {
   if (!SLOTS.includes(slot)) return erro("Essa foto não existe.", 404);
   if (request.method === "GET") {
     const linha = await env.DB.prepare("SELECT foto FROM tom WHERE slot = ?").bind(slot).first();
-    if (!linha) return erro("Essa foto não existe.", 404);
-    return new Response(linha.foto, { headers: { "content-type": "text/plain", "cache-control": "no-store" } });
+    const foto = linha?.foto ?? PADRAO[slot];
+    if (!foto) return erro("Essa foto não existe.", 404);
+    return new Response(foto, { headers: { "content-type": "text/plain", "cache-control": "no-store" } });
   }
   if (request.method === "PUT") {
     const foto = await lerFoto(request, MAX_REFERENCIA);
@@ -86,8 +95,8 @@ async function colocarTom(request, env, url) {
     env.DB.prepare("SELECT slot, foto FROM tom"),
     env.DB.prepare("SELECT pose FROM poses ORDER BY id DESC LIMIT 10"),
   ]);
-  const refs = tom.results.sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
-  if (!refs.length) return erro("Coloque pelo menos uma foto do Tom antes.", 409);
+  const fotos = { ...PADRAO, ...Object.fromEntries(tom.results.map((t) => [t.slot, t.foto])) };
+  const refs = SLOTS.filter((s) => fotos[s]).map((slot) => ({ slot, foto: fotos[slot] }));
 
   const dia = hoje();
   const { total } = await env.DB.prepare(

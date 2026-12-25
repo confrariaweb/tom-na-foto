@@ -1,10 +1,11 @@
 import { preparar, juntar, paraBlob, paraReferencia } from "./imagem.js";
 
 const $ = (id) => document.getElementById(id);
-const VAGAS = [["rosto", "Rosto de frente"], ["perfil", "Rosto de lado"], ["corpo", "Corpo inteiro"], ["sorriso", "Outra, sorrindo"]];
+const VAGAS = [["rosto", "Rosto de frente"], ["perfil", "De lado"], ["corpo", "Corpo inteiro"], ["sorriso", "Outra, sorrindo"]];
 const ESPERA = ["Avisando o Tom…", "Ele estava distraído…", "Agora ele viu a mensagem…", "Pedindo para ele chegar mais perto…", "Conferindo se é ele mesmo…", "Quase lá, ele piscou…"];
 
 let fotosTom = {};       // slot -> data URL
+let trocadas = new Set(); // slots em que o grupo pôs uma foto própria
 let restantes = 0;
 let foto = null;         // { original, envio, proporcao, corte }
 let resultado = null;    // { gerada, final, fiel }
@@ -59,6 +60,7 @@ async function entrar() {
   try {
     const e = await (await api("estado")).json();
     restantes = e.restantes;
+    trocadas = new Set(e.trocadas);
     $("recarregar").hidden = true; $("palco").hidden = false;
     const lidas = await Promise.all(e.fotos.map(async (s) => [s, await (await api("tom/" + s)).text()]));
     fotosTom = Object.fromEntries(lidas);
@@ -140,7 +142,7 @@ function desenharVagas() {
     else b.textContent = "Adicionar";
     const linha = document.createElement("div");
     linha.append(nome);
-    if (fotosTom[slot]) {
+    if (trocadas.has(slot)) {
       const tirar = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Tirar", onclick: () => mexerNoTom(slot, null) });
       tirar.setAttribute("aria-label", `Tirar: ${nome}`);
       linha.append(tirar);
@@ -156,9 +158,14 @@ async function mexerNoTom(slot, arquivo) {
       const dados = await paraReferencia(arquivo);
       await api("tom/" + slot, { method: "PUT", body: dados });
       fotosTom[slot] = dados;
+      trocadas.add(slot);
     } else {
       await api("tom/" + slot, { method: "DELETE" });
-      delete fotosTom[slot];
+      trocadas.delete(slot);
+      // Se o app tem uma padrão para este lugar, ela volta; senão, fica vazio.
+      const { fotos } = await (await api("estado")).json();
+      if (fotos.includes(slot)) fotosTom[slot] = await (await api("tom/" + slot)).text();
+      else delete fotosTom[slot];
     }
     avisar("", false, "avisoTom");
   } catch (e) { avisar(e.message, true, "avisoTom"); }

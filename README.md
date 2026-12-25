@@ -8,13 +8,15 @@ App (navegador e PWA) que coloca o Tom nas fotos em que ele não saiu.
 2. O Worker junta as fotos de referência do Tom (guardadas no D1), sorteia uma pose que não saiu nas últimas 10 fotos e chama o modelo no OpenRouter.
 3. O navegador compara o resultado com a original, recorta só a região do Tom e cola na foto original. O resto continua sendo a original.
 
-As fotos do grupo não ficam guardadas no Worker. Só as de referência do Tom ficam.
+As referências padrão do Tom ficam em `src/referencias/` e fazem parte do código, então **mantenha este repositório privado**. Uma foto enviada pelo app substitui a padrão.
+
+As fotos do grupo não ficam guardadas no Worker. Só as de referência ficam.
 
 ## Publicar na Cloudflare
 
 1. Em Workers & Pages, crie um Worker a partir deste repositório. Comando de deploy: `npx wrangler deploy`. O nome precisa ser `tom-na-foto`. O banco D1 é criado no primeiro deploy.
 2. No Worker, em Settings, Variables and Secrets, cadastre como **Secret** o `OPENROUTER_API_KEY`: a chave do OpenRouter. Vale criar uma só para este app, com limite de crédito.
-3. Abra o endereço do Worker e adicione as fotos do Tom.
+3. Abra o endereço do Worker e coloque a primeira foto.
 
 ## Acesso
 
