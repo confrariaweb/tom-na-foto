@@ -35,7 +35,8 @@ button.forte:hover { background: #3A2F70; }
 .acoes .forte { flex: 1 1 100%; }
 .acoes button { flex: 1 1 auto; }
 
-footer { width: 100%; max-width: 35rem; margin: 0 auto; min-height: 3rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 700; }
+footer { width: 100%; max-width: 35rem; margin: 0 auto; min-height: 3rem; display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; font-weight: 700; }
+footer span { line-height: 1; }
 #instalar { padding-inline: .9rem; }
 
 @media (min-width: 62rem) {
