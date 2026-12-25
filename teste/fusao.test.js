@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { analisar } from "../public/fusao.js";
+import { novaPose, GESTOS } from "../src/prompt.js";
+
+const W = 240, H = 180;
+const fundo = (x, y, k) => 120 + 50 * Math.sin(x / 9 + k) + 40 * Math.cos(y / 7) + 20 * Math.sin((x + y) / 4);
+function cena({ dx = 0, dy = 0, ganho = 1, tom = false, extra = false } = {}) {
+  const data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let k = 0; k < 4; k++) {
+    let v = k === 3 ? 255 : fundo(x - dx, y - dy, k) * ganho;
+    if (tom && k < 3 && x > 150 && x < 200 && y > 60) v = [20, 60, 230][k];
+    if (extra && k < 3 && x > 10 && x < 30 && y > 10 && y < 30) v = [0, 255, 0][k];
+    data[(y * W + x) * 4 + k] = v;
+  }
+  return { data, w: W, h: H };
+}
+const em = (m, x, y) => m[y * W + x];
+
+test("recorta o Tom e descarta mudança indevida, mesmo com desvio de posição e cor", () => {
+  const r = analisar(cena(), cena({ dx: 4, dy: -3, ganho: 1.06, tom: true, extra: true }));
+  assert.equal(r.alinhamento.dx, 4);
+  assert.equal(r.alinhamento.dy, -3);
+  assert.ok(em(r.mascara, 172, 120) > 0.99);
+  assert.ok(em(r.mascara, 172, H - 1) > 0.9);
+  assert.equal(em(r.mascara, 20, 20), 0);
+  assert.equal(em(r.mascara, 80, 100), 0);
+});
+test("avisa quando a IA devolve a foto sem o Tom", () => {
+  assert.equal(analisar(cena(), cena({ dx: 2 })).cobertura, 0);
+});
+test("não repete gesto entre as últimas 10 fotos", () => {
+  const h = [];
+  for (let i = 0; i < 500; i++) h.unshift(novaPose(h.slice(0, 10)));
+  const g = h.map((p) => p.split("|")[0]);
+  for (let i = 0; i + 10 < g.length; i++) assert.ok(!g.slice(i + 1, i + 11).includes(g[i]));
+  assert.ok(new Set(g).size === GESTOS.length);
+});

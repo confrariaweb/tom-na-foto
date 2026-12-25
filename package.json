@@ -1,0 +1,12 @@
+{
+  "name": "cade-o-tom",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test teste/*.test.js"
+  },
+  "devDependencies": { "wrangler": "^4.60.0" }
+}

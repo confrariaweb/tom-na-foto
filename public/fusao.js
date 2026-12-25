@@ -1,0 +1,176 @@
+// A IA redesenha a foto inteira, mesmo quando só pedimos para incluir o Tom.
+// Aqui descobrimos onde ele entrou e recortamos só essa parte para colar na
+// foto original. Fora desse recorte, os pixels são os da foto original.
+//
+// Tudo recebe { data: RGBA, w, h } com as duas imagens no mesmo tamanho.
+
+function luz({ data, w, h }) {
+  const s = new Float32Array(w * h);
+  for (let i = 0, p = 0; i < s.length; i++, p += 4)
+    s[i] = 0.3 * data[p] + 0.59 * data[p + 1] + 0.11 * data[p + 2];
+  return s;
+}
+
+function borrar(m, w, h, r) {
+  let a = m, b = new Float32Array(w * h);
+  const passo = (src, dst, n, linhas, inc, salto) => {
+    for (let l = 0; l < linhas; l++) {
+      const o = l * salto;
+      let soma = 0;
+      for (let k = -r; k <= r; k++) soma += src[o + Math.min(n - 1, Math.max(0, k)) * inc];
+      for (let x = 0; x < n; x++) {
+        dst[o + x * inc] = soma / (2 * r + 1);
+        soma += src[o + Math.min(n - 1, x + r + 1) * inc] - src[o + Math.max(0, x - r) * inc];
+      }
+    }
+  };
+  passo(a, b, w, h, 1, w);
+  const c = new Float32Array(w * h);
+  passo(b, c, h, w, w, 1);
+  return c;
+}
+
+// Procura o pequeno deslocamento/zoom que a IA às vezes introduz.
+// Um ponto (x, y) da original corresponde a (cx + (x-cx)*s + dx, ...) na gerada.
+export function alinhar(orig, ger) {
+  const { w, h } = orig;
+  const a = borrar(luz(orig), w, h, 1), b = borrar(luz(ger), w, h, 1);
+  const cx = w / 2, cy = h / 2;
+  const custo = (s, dx, dy, passo) => {
+    let soma = 0, n = 0;
+    for (let y = 2; y < h - 2; y += passo)
+      for (let x = 2; x < w - 2; x += passo) {
+        const u = Math.round(cx + (x - cx) * s + dx), v = Math.round(cy + (y - cy) * s + dy);
+        if (u < 0 || v < 0 || u >= w || v >= h) continue;
+        soma += Math.min(40, Math.abs(a[y * w + x] - b[v * w + u]));
+        n++;
+      }
+    return soma / n;
+  };
+  // Um leve favor à posição neutra evita "corrigir" o que já está certo.
+  const peso = (s, dx, dy) => Math.abs(s - 1) * 8 + (Math.abs(dx) + Math.abs(dy)) * 0.01;
+  let melhor = { s: 1, dx: 0, dy: 0, c: custo(1, 0, 0, 5) };
+  const tentar = (s, dx, dy, passo) => {
+    const c = custo(s, dx, dy, passo) + peso(s, dx, dy);
+    if (c < melhor.c) melhor = { s, dx, dy, c };
+  };
+  for (let s = 0.96; s <= 1.0401; s += 0.01)
+    for (let dy = -12; dy <= 12; dy += 2)
+      for (let dx = -12; dx <= 12; dx += 2) tentar(s, dx, dy, 5);
+  const m = { ...melhor };
+  melhor.c = custo(m.s, m.dx, m.dy, 3) + peso(m.s, m.dx, m.dy);
+  for (let s = m.s - 0.0075; s <= m.s + 0.0076; s += 0.0025)
+    for (let dy = m.dy - 2; dy <= m.dy + 2; dy++)
+      for (let dx = m.dx - 2; dx <= m.dx + 2; dx++) tentar(s, dx, dy, 3);
+  return { s: melhor.s, dx: melhor.dx, dy: melhor.dy };
+}
+
+export function aplicarAlinhamento(orig, ger, { s, dx, dy }) {
+  const { w, h } = orig;
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const u = Math.min(w - 1, Math.max(0, Math.round(w / 2 + (x - w / 2) * s + dx)));
+      const v = Math.min(h - 1, Math.max(0, Math.round(h / 2 + (y - h / 2) * s + dy)));
+      const p = (y * w + x) * 4, q = (v * w + u) * 4;
+      for (let k = 0; k < 4; k++) data[p + k] = ger.data[q + k];
+    }
+  return { data, w, h };
+}
+
+// Ganho e deslocamento por canal que levam as cores da gerada às da original,
+// ignorando a área onde as duas são muito diferentes (o Tom).
+export function ajustarCor(orig, ger) {
+  let cor = [[1, 0], [1, 0], [1, 0]];
+  for (const limite of [120, 60, 40]) {
+    cor = cor.map((_, k) => {
+      let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+      for (let p = 0; p < orig.data.length; p += 4) {
+        let dif = 0;
+        for (let j = 0; j < 3; j++)
+          dif = Math.max(dif, Math.abs(ger.data[p + j] * cor[j][0] + cor[j][1] - orig.data[p + j]));
+        if (dif > limite) continue;
+        const x = ger.data[p + k], y = orig.data[p + k];
+        n++; sx += x; sy += y; sxx += x * x; sxy += x * y;
+      }
+      const den = n * sxx - sx * sx;
+      if (n < 500 || den < n * n * 20) return [1, 0];
+      const g = Math.min(1.25, Math.max(0.8, (n * sxy - sx * sy) / den));
+      return [g, (sy - g * sx) / n];
+    });
+  }
+  return cor;
+}
+
+function ilhas(bin, w, h) {
+  const rot = new Int32Array(w * h), lista = [], pilha = [];
+  for (let i = 0; i < bin.length; i++) {
+    if (!bin[i] || rot[i]) continue;
+    const c = { id: lista.length + 1, area: 0, x0: w, x1: 0, y0: h, y1: 0 };
+    lista.push(c);
+    rot[i] = c.id; pilha.push(i);
+    while (pilha.length) {
+      const j = pilha.pop(), x = j % w, y = (j / w) | 0;
+      c.area++;
+      c.x0 = Math.min(c.x0, x); c.x1 = Math.max(c.x1, x);
+      c.y0 = Math.min(c.y0, y); c.y1 = Math.max(c.y1, y);
+      for (const k of [x > 0 && j - 1, x < w - 1 && j + 1, y > 0 && j - w, y < h - 1 && j + w])
+        if (k !== false && bin[k] && !rot[k]) { rot[k] = c.id; pilha.push(k); }
+    }
+  }
+  return { rot, lista };
+}
+
+export function acharTom(orig, ger, cor) {
+  const { w, h } = orig, total = w * h;
+  let dif = new Float32Array(total);
+  // Compara as versões levemente borradas: nitidez e grão não contam como mudança.
+  for (let k = 0; k < 3; k++) {
+    const a = new Float32Array(total), b = new Float32Array(total);
+    for (let i = 0; i < total; i++) {
+      a[i] = orig.data[i * 4 + k];
+      b[i] = ger.data[i * 4 + k] * cor[k][0] + cor[k][1];
+    }
+    const x = borrar(a, w, h, 2), y = borrar(b, w, h, 2);
+    for (let i = 0; i < total; i++) dif[i] += Math.abs(x[i] - y[i]);
+  }
+  dif = borrar(dif, w, h, 2);
+
+  const { rot, lista } = ilhas(dif.map((d) => (d > 30 ? 1 : 0)), w, h);
+  const forte = new Int32Array(lista.length + 1);
+  for (let i = 0; i < total; i++) if (dif[i] > 80) forte[rot[i]]++;
+  const validas = lista.filter((c) => forte[c.id] > total * 0.0004);
+  if (!validas.length) return { mascara: new Float32Array(total), cobertura: 0 };
+  const maior = validas.reduce((a, b) => (forte[b.id] > forte[a.id] ? b : a));
+  // Partes soltas perto do Tom (a mão no ombro de alguém) ficam; as distantes
+  // são mudanças que a IA não devia ter feito, e voltam ao original.
+  const mx = (maior.x1 - maior.x0) * 0.45, my = h * 0.05;
+  const ficam = new Set(validas.filter((c) =>
+    c.x1 >= maior.x0 - mx && c.x0 <= maior.x1 + mx &&
+    c.y1 >= maior.y0 - my && c.y0 <= maior.y1 + my).map((c) => c.id));
+
+  let m = new Float32Array(total);
+  for (let i = 0; i < total; i++) m[i] = ficam.has(rot[i]) ? 1 : 0;
+
+  // Fecha buracos: roupa parecida com o fundo não aparece como diferença.
+  const raio = Math.max(3, Math.round(Math.max(w, h) * 0.012));
+  m = borrar(m, w, h, raio).map((v) => (v > 0.12 ? 1 : 0));
+  const vazio = ilhas(m.map((v) => 1 - v), w, h);
+  const borda = new Set(vazio.lista
+    .filter((c) => c.x0 === 0 || c.y0 === 0 || c.x1 === w - 1 || c.y1 === h - 1).map((c) => c.id));
+  let area = 0;
+  for (let i = 0; i < total; i++) {
+    if (!m[i] && !borda.has(vazio.rot[i])) m[i] = 1;
+    area += m[i];
+  }
+  // Transição suave: 1 dentro do recorte, 0 logo depois da margem.
+  const suave = borrar(m, w, h, 3).map((v) => (v < 0.02 ? 0 : v));
+  return { mascara: suave, cobertura: area / total };
+}
+
+export function analisar(orig, ger) {
+  const alinhamento = alinhar(orig, ger);
+  const alinhada = aplicarAlinhamento(orig, ger, alinhamento);
+  const cor = ajustarCor(orig, alinhada);
+  return { alinhamento, cor, ...acharTom(orig, alinhada, cor) };
+}
