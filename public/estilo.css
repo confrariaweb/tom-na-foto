@@ -28,7 +28,7 @@ button.forte:hover { background: #3A2F70; }
 .vaga { fill: rgb(255 255 255 / .55); stroke: var(--tomate); stroke-width: 5; stroke-dasharray: 11 8; stroke-linecap: round; }
 #chegando { position: absolute; bottom: .75rem; left: 0; height: 55%; animation: procura 7s ease-in-out infinite alternate; }
 @keyframes procura { from { left: 4%; } to { left: 70%; } }
-#aviso { min-height: 1.45em; overflow-wrap: anywhere; }
+#aviso { min-height: 1.45em; }
 #aviso.erro { font-weight: 700; }
 .acoes { display: flex; flex-wrap: wrap; gap: .6rem; }
 .acoes .forte { flex: 1 1 100%; }
