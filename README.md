@@ -26,9 +26,11 @@ Abra `/api/contagem` no endereço do app: total, hoje e por dia.
 
 O app não tem login: quem abre o endereço usa os créditos do OpenRouter. A restrição de acesso é feita fora dele, na infraestrutura. Ela precisa cobrir todos os endereços do Worker, inclusive o `workers.dev` e os de preview.
 
+Para a imagem aparecer ao compartilhar o link, a página inicial (`/`) e `/compartilhar.jpg` precisam abrir sem login. O que gasta créditos é só `/api/`.
+
 ## Domínio
 
-Com `tomnafoto.com.br` registrado, adicione-o à Cloudflare e troque os servidores DNS no Registro.br pelos que ela indicar. Quando o domínio ficar ativo, abra o Worker em Settings, Domains & Routes, e adicione-o como Custom Domain.
+O endereço é `https://tomnafoto.app`. Se um dia mudar, troque também em `public/index.html`, nas linhas da prévia de compartilhamento.
 
 ## Ajustes
 
