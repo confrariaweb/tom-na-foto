@@ -7,7 +7,7 @@
 <meta name="description" content="Coloca o Tom nas fotos em que ele não saiu.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FFC42E">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" crossorigin="use-credentials" href="/manifest.webmanifest">
 <link rel="icon" href="/icones/192.png">
 <link rel="apple-touch-icon" href="/icones/192.png">
 <link rel="preload" href="/fontes/bowlby.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,11 +20,7 @@
     <p id="chamada">Escolha uma foto em que ele não saiu.</p>
   </header>
 
-  <form id="entrada" hidden>
-    <label for="senha">Senha do grupo</label>
-    <input id="senha" type="password" autocomplete="current-password" required>
-    <button class="forte">Entrar</button>
-  </form>
+  <button id="recarregar" class="forte" hidden>Tentar de novo</button>
 
   <section id="palco" hidden>
     <button id="moldura" type="button" aria-label="Escolher foto">

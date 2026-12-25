@@ -4,11 +4,6 @@ const $ = (id) => document.getElementById(id);
 const VAGAS = [["rosto", "Rosto de frente"], ["perfil", "Rosto de lado"], ["corpo", "Corpo inteiro"], ["sorriso", "Outra, sorrindo"]];
 const ESPERA = ["Avisando o Tom…", "Ele estava distraído…", "Agora ele viu a mensagem…", "Pedindo para ele chegar mais perto…", "Conferindo se é ele mesmo…", "Quase lá, ele piscou…"];
 
-const memoria = {
-  ler() { try { return localStorage.getItem("senha") || ""; } catch { return ""; } },
-  gravar(v) { try { v ? localStorage.setItem("senha", v) : localStorage.removeItem("senha"); } catch { /* sem armazenamento */ } },
-};
-let senha = memoria.ler();
 let fotosTom = {};       // slot -> data URL
 let restantes = 0;
 let foto = null;         // { original, envio, proporcao, corte }
@@ -18,14 +13,13 @@ let ocupado = false, semTom = false, inteira = false;
 async function api(caminho, opcoes = {}) {
   let r;
   try {
-    r = await fetch("/api/" + caminho, { ...opcoes, headers: { "x-senha": encodeURIComponent(senha) } });
+    r = await fetch("/api/" + caminho, opcoes);
   } catch {
     throw new Error("Sem conexão. Confira a internet e tente de novo.");
   }
   if (r.ok) return r;
   const { erro } = await r.json().catch(() => ({}));
-  if (r.status === 401) { senha = ""; memoria.gravar(""); }
-  throw Object.assign(new Error(erro || "Algo falhou. Tente de novo."), { status: r.status });
+  throw new Error(erro || "Algo falhou. Tente de novo.");
 }
 
 function avisar(texto = "", erro = false, onde = "aviso") {
@@ -65,19 +59,16 @@ async function entrar() {
   try {
     const e = await (await api("estado")).json();
     restantes = e.restantes;
-    memoria.gravar(senha);
-    $("entrada").hidden = true; $("palco").hidden = false;
-    $("chamada").hidden = false;
+    $("recarregar").hidden = true; $("palco").hidden = false;
     const lidas = await Promise.all(e.fotos.map(async (s) => [s, await (await api("tom/" + s)).text()]));
     fotosTom = Object.fromEntries(lidas);
     mostrar(); desenharVagas();
   } catch (e) {
-    $("palco").hidden = true; $("entrada").hidden = false;
+    $("palco").hidden = true; $("recarregar").hidden = false;
     $("chamada").textContent = e.message;
-    $("senha").focus();
   }
 }
-$("entrada").onsubmit = (ev) => { ev.preventDefault(); senha = $("senha").value.trim(); entrar(); };
+$("recarregar").onclick = entrar;
 
 $("moldura").onclick = $("trocar").onclick = () => $("arquivo").click();
 $("arquivo").onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (f) await usarFoto(f); };
@@ -95,7 +86,7 @@ addEventListener("dragover", (e) => e.preventDefault());
 addEventListener("drop", (e) => {
   e.preventDefault();
   const f = e.dataTransfer?.files[0];
-  if (f && senha && !$("palco").hidden && !$("tom").open) usarFoto(f);
+  if (f && !$("palco").hidden && !$("tom").open) usarFoto(f);
 });
 
 $("colocar").onclick = $("outra").onclick = async () => {
@@ -119,7 +110,6 @@ $("colocar").onclick = $("outra").onclick = async () => {
   clearInterval(relogio);
   ocupado = false;
   avisar(mensagem, falhou); mostrar();
-  if (!senha) location.reload();
 };
 $("comparar").onclick = () => { semTom = !semTom; mostrar(); };
 $("versao").onclick = () => {
@@ -178,5 +168,5 @@ $("arquivoTom").onchange = (ev) => { const f = ev.target.files[0]; ev.target.val
 $("abrirTom").onclick = () => $("tom").showModal();
 $("fecharTom").onclick = () => $("tom").close();
 
-if (senha) entrar(); else { $("entrada").hidden = false; $("chamada").textContent = "O app que coloca o Tom nas fotos em que ele não saiu."; }
+entrar();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");

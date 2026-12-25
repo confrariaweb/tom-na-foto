@@ -21,12 +21,6 @@ async function prepararBanco(db) {
   bancoPronto = true;
 }
 
-async function mesmaSenha(a, b) {
-  const resumo = (t) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
-  const [x, y] = await Promise.all([resumo(a), resumo(b)]);
-  return crypto.subtle.timingSafeEqual(x, y);
-}
-
 const hoje = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 const limiteDiario = (env) => Number(env.LIMITE_DIARIO) || 40;
 
@@ -148,13 +142,12 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
-      if (!env.SENHA_GRUPO) return erro("Falta cadastrar o segredo SENHA_GRUPO na Cloudflare.", 503);
+      // Outros sites não podem usar o app por meio do navegador de quem o abriu.
+      const origem = request.headers.get("sec-fetch-site");
+      if (origem && origem !== "same-origin" && origem !== "none") return erro("Acesso não permitido.", 403);
       const ip = request.headers.get("cf-connecting-ip") || "local";
       if (env.LIMITE && !(await env.LIMITE.limit({ key: ip })).success)
         return erro("Muitas tentativas seguidas. Espere um minuto.", 429);
-      const senha = request.headers.get("x-senha") || "";
-      if (!(await mesmaSenha(senha, encodeURIComponent(env.SENHA_GRUPO))))
-        return erro("Senha errada.", 401);
 
       await prepararBanco(env.DB);
       const [, , rota, slot] = url.pathname.split("/");

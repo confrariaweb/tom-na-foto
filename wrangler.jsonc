@@ -6,7 +6,7 @@
   "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
   // Sem database_id de propósito: o primeiro deploy cria o banco sozinho.
   "d1_databases": [{ "binding": "DB", "database_name": "tom-na-foto" }],
-  // Segura tentativas de adivinhar a senha e cliques em excesso.
+  // Segura cliques em excesso vindos do mesmo endereço.
   "ratelimits": [
     { "name": "LIMITE", "namespace_id": "7301", "simple": { "limit": 40, "period": 60 } }
   ],
@@ -15,6 +15,6 @@
     "RESOLUCAO": "2K",
     "LIMITE_DIARIO": "40"
   },
-  // SENHA_GRUPO e OPENROUTER_API_KEY são segredos: cadastre no painel da Cloudflare.
+  // OPENROUTER_API_KEY é um segredo: cadastre no painel da Cloudflare.
   "observability": { "enabled": true }
 }

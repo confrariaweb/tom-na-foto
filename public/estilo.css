@@ -21,10 +21,6 @@ button.link { border: 0; padding: .5rem 0; text-decoration: underline; text-unde
 button.link:hover { background: none; }
 :focus-visible { outline: 3px solid var(--tomate); outline-offset: 3px; }
 
-#entrada { display: grid; gap: .6rem; }
-#entrada label { font-weight: 700; }
-#entrada input { min-height: 3rem; padding: .6rem .9rem; border: 2px solid var(--noite); border-radius: .5rem; background: var(--papel); }
-
 #palco { display: grid; gap: 1rem; }
 #moldura { position: relative; width: 100%; padding: .75rem; border: 0; border-radius: .25rem; background: var(--papel); overflow: hidden; display: grid; opacity: 1; }
 #moldura:hover { background: var(--papel); }
