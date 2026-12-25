@@ -1,11 +1,16 @@
 import { montarPrompt, novaPose } from "./prompt.js";
-import rosto from "./referencias/rosto.txt";
-import perfil from "./referencias/perfil.txt";
-import corpo from "./referencias/corpo.txt";
+import tom from "./referencias/tom.txt";
 
-// A única referência do Tom: os quadros de src/referencias/tom-original.jpg, sem os
-// letreiros. O app não tem como receber outras.
-const TOM = [rosto, corpo, perfil];
+// A única referência do Tom é a imagem inteira de src/referencias/tom-original.jpg,
+// em base64 e sem recompressão. O app não tem como receber outras.
+
+// Opções dos links de teste (/?teste=lite). Sem o parâmetro, vale o wrangler.jsonc.
+const TESTES = {
+  atual: {},
+  "1k": { resolucao: "1K" },
+  lite: { modelo: "google/gemini-3.1-flash-lite-image", resolucao: "1K" },
+  muse: { modelo: "meta/muse-image-2" },
+};
 
 const PROPORCOES = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
 const FOTO_VALIDA = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
@@ -59,6 +64,9 @@ async function colocarTom(request, env, url) {
   if (!env.OPENROUTER_API_KEY) return erro("Falta cadastrar o segredo OPENROUTER_API_KEY na Cloudflare.", 503);
   const proporcao = url.searchParams.get("proporcao");
   if (!PROPORCOES.includes(proporcao)) return erro("Formato de foto não aceito.", 400);
+  const teste = url.searchParams.get("teste");
+  if (teste && !Object.hasOwn(TESTES, teste)) return erro("Esse teste não existe.", 400);
+  const { modelo = env.MODELO, resolucao = env.RESOLUCAO } = TESTES[teste] ?? {};
   const foto = await lerFoto(request, MAX_FOTO);
   if (!foto) return erro("Não deu para ler essa foto. Tente outra, em JPG ou PNG.", 400);
 
@@ -78,13 +86,13 @@ async function colocarTom(request, env, url) {
   // Isso poupa CPU: o plano grátis dos Workers dá só 10 ms por requisição.
   const imagem = (f) => `{"type":"image_url","image_url":{"url":"${f}"}}`;
   const cabeca = JSON.stringify({
-    model: env.MODELO,
+    model: modelo,
     prompt: montarPrompt(pose),
-    resolution: env.RESOLUCAO,
+    resolution: resolucao,
     aspect_ratio: proporcao,
     n: 1,
   }).slice(0, -1);
-  const corpo = `${cabeca},"input_references":[${[foto, ...TOM].map(imagem).join(",")}]}`;
+  const corpo = `${cabeca},"input_references":[${[foto, tom].map(imagem).join(",")}]}`;
 
   let resposta;
   try {

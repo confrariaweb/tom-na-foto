@@ -1,6 +1,8 @@
 import { preparar, juntar, paraBlob } from "./imagem.js";
 import { proximaFrase } from "./frases.js";
 
+// Links de teste: /?teste=lite usa outro modelo e mostra o tempo no final.
+const teste = new URLSearchParams(location.search).get("teste");
 const $ = (id) => document.getElementById(id);
 
 let foto = null;         // { original, envio, proporcao, corte }
@@ -67,13 +69,15 @@ $("colocar").onclick = $("outra").onclick = async () => {
   ocupado = true; mostrar();
   avisar(proximaFrase());
   const relogio = setInterval(() => avisar(proximaFrase()), 5000);
+  const inicio = performance.now();
   let mensagem = "", falhou = false;
   try {
-    const r = await api(`foto?proporcao=${foto.proporcao}`, { method: "POST", body: foto.envio });
+    const r = await api(`foto?proporcao=${foto.proporcao}${teste ? `&teste=${encodeURIComponent(teste)}` : ""}`, { method: "POST", body: foto.envio });
     const img = (await r.json()).data?.[0];
     if (!img?.b64_json) throw new Error("A IA não devolveu a foto. Tente de novo ou use outra.");
     const blob = await (await fetch(`data:${img.media_type || "image/png"};base64,${img.b64_json}`)).blob();
     resultado = await juntar(foto, blob);
+    if (teste) mensagem = `Teste "${teste}": pronta em ${Math.round((performance.now() - inicio) / 1000)} segundos.`;
   } catch (e) { mensagem = e.message; falhou = true; }
   clearInterval(relogio);
   ocupado = false;

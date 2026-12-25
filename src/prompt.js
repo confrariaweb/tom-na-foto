@@ -54,10 +54,8 @@ export function montarPrompt(pose) {
   const [gesto, expressao, lugar] = pose.split("|");
   return `Edit image 1 so that Tom, an adult friend of these people, was there with them when the photo was taken. Add exactly one person: Tom.
 
-Image 1 is the photo to edit. The other images only show what Tom looks like:
-- Image 2: Tom, close-up of his face. This is the main reference for his identity.
-- Image 3: Tom, full body from the front, showing his build and proportions.
-- Image 4: Tom again, from the side and from behind.
+Image 1 is the photo to edit.
+Image 2 is a reference sheet that only shows what Tom looks like. Its four panels are the same single man: close-up of his face (the main reference for his identity), full body from the front, from the side, and from behind. The sheet itself, its captions, its panels and its grey background must never appear in the result.
 
 STEP 1 - STUDY IMAGE 1 BEFORE EDITING
 - Arrangement: are the people in a line, in rows, in a circle, around a table, in a selfie, scattered? What are the spacing, the depth and the direction they face?
@@ -67,9 +65,9 @@ STEP 1 - STUDY IMAGE 1 BEFORE EDITING
 Tom must follow all four.
 
 STEP 2 - TOM'S IDENTITY (most important)
-- The references all show the same single man. He must be immediately recognizable as him: same face shape, eyes, nose, mouth, ears, hairline, hair, beard, skin tone, age, marks and body build. He does not wear glasses.
+- He must be immediately recognizable as the man in image 2: same face shape, eyes, nose, mouth, ears, hairline, hair, beard, skin tone, age, marks and body build. He does not wear glasses.
 - Do not beautify, slim, rejuvenate or stylize him. Correct anatomy, natural hands with five fingers.
-- Do not copy the background, lighting, pose or clothes of the references.
+- Do not copy the background, lighting, pose or clothes of image 2.
 
 STEP 3 - HE BELONGS TO THE SCENE
 - Tom is one more member of the arrangement, never someone pasted on the side. In a line, he stands in that same line: same depth, same spacing, feet on the same ground level, facing the same way. In rows, he is in one of the rows. Around a table, he sits at the table. In a selfie, he squeezes in with the others.
@@ -80,7 +78,7 @@ STEP 3 - HE BELONGS TO THE SCENE
 - Suggested expression: ${expressao}. Suggested gesture, only when the people have no shared pose or gesture: ${gesto}. The mood of the photo always wins.
 
 STEP 4 - HE IS DRESSED FOR THE SAME OCCASION
-- The navy t-shirt and jeans in the references are not part of who he is. Dress him as if he had got ready at home for this same event, matching what most people in image 1 wear.
+- The navy t-shirt and jeans in image 2 are not part of who he is. Dress him as if he had got ready at home for this same event, matching what most people in image 1 wear.
 - Suits: he wears a suit. Costumes: he wears a costume of the same theme. Team shirts: he wears a shirt of the same team. Beach, party, winter, sport, work: same kind of clothes, same level of formality.
 - Same style, not a copy: he does not wear the exact same outfit as someone else, unless everyone is wearing an identical shirt or uniform; then he wears it too. Keep it decent and add no text or logos, except the ones on that shared shirt or uniform.
 - Only his clothes, shoes and costume accessories change. His face, hair, beard, body and age never change, and a costume never hides his face.
@@ -94,5 +92,5 @@ EVERYTHING ELSE STAYS EXACTLY THE SAME
 - Same framing, crop, zoom and camera angle. Do not remove, add, replace or retouch any object, text or background detail. Do not change colors, exposure or sharpness.
 - Tom matches image 1's perspective, light direction, shadows, color, focus, grain and sharpness, as if photographed by the same camera at the same moment.
 
-Before returning, check: Tom is unmistakably the man in the references; he is in the same arrangement and contact as the others; his clothes fit the occasion; every original person is present with the same face and clothes; exactly one person was added. Return only the edited photo.`;
+Before returning, check: Tom is unmistakably the man in image 2; he is in the same arrangement and contact as the others; his clothes fit the occasion; every original person is present with the same face and clothes; exactly one person was added. Return only the edited photo.`;
 }

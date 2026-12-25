@@ -8,7 +8,7 @@ App (navegador e PWA) que coloca o Tom nas fotos em que ele não saiu.
 2. O Worker junta a referência do Tom, sorteia uma pose que não saiu nas últimas 10 fotos e chama o modelo no OpenRouter.
 3. O navegador compara o resultado com a original, recorta o Tom e quem precisou se ajustar para ele caber, e cola na foto original. O resto continua sendo a original.
 
-A única referência do Tom é `src/referencias/tom-original.jpg`. Os arquivos `.txt` ao lado são os quadros dela, sem os letreiros, no formato que vai para a IA. O app não aceita outras referências.
+A única referência do Tom é `src/referencias/tom-original.jpg`. O arquivo `tom.txt` ao lado é a mesma imagem em base64, inteira, no formato que vai para a IA. O app não aceita outras referências.
 
 Nenhuma foto é guardada: a pessoa gera, baixa e pronto. O banco D1 só tem números e as últimas poses.
 
@@ -39,6 +39,15 @@ Com `tomnafoto.com.br` registrado, adicione-o à Cloudflare e troque os servidor
 | `LIMITE_DIARIO` | Máximo de fotos por dia, somando todo mundo |
 
 O texto que orienta a IA e a lista de poses ficam em `src/prompt.js`.
+
+## Comparar modelos
+
+Abra o app com um destes endereços. O tempo de cada foto aparece no final. As opções ficam em `TESTES`, no `src/worker.js`.
+
+- `/?teste=atual`: o modelo padrão
+- `/?teste=1k`: o modelo padrão em 1K
+- `/?teste=lite`: Nano Banana 2 Lite, em 1K
+- `/?teste=muse`: Muse Image 2
 
 ## Rodar no computador
 
