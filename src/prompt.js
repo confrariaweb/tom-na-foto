@@ -62,10 +62,11 @@ STEP 1 - STUDY IMAGE 1 BEFORE EDITING
 - Contact: are they hugging, arms over shoulders, holding hands, standing side by side, not touching?
 - Posture: standing, sitting, crouching, lying, jumping, doing an activity?
 - Dress: what is the common style? Formal, casual, costumes, team shirts, beach, winter, work, party?
-Tom must follow all four.
+- Light: where does it come from, looking at the highlights and shadows on the faces? Is it hard or soft, warm or cool, direct flash, window, sun, shade, lamps, backlight? How bright are the faces, how deep are the shadows?
+Tom must follow all five.
 
 STEP 2 - TOM'S IDENTITY (most important)
-- He must be immediately recognizable as the man in image 2: same face shape, eyes, nose, mouth, ears, hairline, hair, beard, skin tone, age, marks and body build. He does not wear glasses.
+- He must be immediately recognizable as the man in image 2: same face shape, eyes, nose, mouth, ears, hairline, hair, beard, natural skin tone, age, marks and body build. He does not wear glasses.
 - Do not beautify, slim, rejuvenate or stylize him. Correct anatomy, natural hands with five fingers.
 - Do not copy the background, lighting, pose or clothes of image 2.
 
@@ -83,14 +84,22 @@ STEP 4 - HE IS DRESSED FOR THE SAME OCCASION
 - Same style, not a copy: he does not wear the exact same outfit as someone else, unless everyone is wearing an identical shirt or uniform; then he wears it too. Keep it decent and add no text or logos, except the ones on that shared shirt or uniform.
 - Only his clothes, shoes and costume accessories change. His face, hair, beard, body and age never change, and a costume never hides his face.
 
-STEP 5 - WHAT MAY BE ADJUSTED TO FIT HIM
+STEP 5 - HE IS LIT BY THE LIGHT OF IMAGE 1
+- Image 2 was shot with soft, even studio light. Ignore that light completely and relight Tom from scratch with the light of image 1. This is what most often makes him look pasted in.
+- Use the people right next to him as the light reference. The highlights and shadows on his face, neck, hands and clothes fall on the same side as theirs, with the same hardness, contrast and depth.
+- Same exposure: his face is neither brighter nor darker than the light at that spot allows. If the neighbors are in shade, he is in shade; if they are blown out by flash, so is he; if they are backlit, he is backlit. His natural skin tone stays his own; only the light falling on it changes.
+- Same color cast: warm lamps, cool shade, green or colored light tint his skin, hair and clothes exactly as they tint the others.
+- Shared shadows: he casts a shadow in the same direction and softness as the others, with contact shadows where he touches or stands close to people, furniture and the ground, and receives the shadows and bounced color of whoever is beside him.
+- Same camera: same perspective, focus, depth-of-field blur, motion blur, grain, compression, black level, haze and sharpness as people at his distance. In a blurry, dark or low-quality photo, he is just as blurry, dark or low-quality. Never sharper or cleaner than the rest.
+- Only Tom is adjusted to the photo. The light, colors and exposure of image 1 never change to suit him.
+
+STEP 6 - WHAT MAY BE ADJUSTED TO FIT HIM
 - Only if needed to place him naturally, you may slightly move the people closest to him to open a space, and change the position of their arms or hands so they hug or touch him. Make the smallest adjustment that works.
 - When someone is moved, the whole person moves, with no duplicated or missing parts, and the background behind them is filled in naturally.
 
 EVERYTHING ELSE STAYS EXACTLY THE SAME
 - Every person of image 1 is still there, and nobody else is added. Their faces, expressions, gaze, hair, skin, body shape, clothes and accessories are identical, including the people who were moved.
 - Same framing, crop, zoom and camera angle. Do not remove, add, replace or retouch any object, text or background detail. Do not change colors, exposure or sharpness.
-- Tom matches image 1's perspective, light direction, shadows, color, focus, grain and sharpness, as if photographed by the same camera at the same moment.
 
-Before returning, check: Tom is unmistakably the man in image 2; he is in the same arrangement and contact as the others; his clothes fit the occasion; every original person is present with the same face and clothes; exactly one person was added. Return only the edited photo.`;
+Before returning, check: Tom is unmistakably the man in image 2; he is in the same arrangement and contact as the others; his clothes fit the occasion; covering the others and looking only at him, and then the reverse, the brightness, color cast, shadow direction and sharpness are the same; every original person is present with the same face and clothes; exactly one person was added. Return only the edited photo.`;
 }

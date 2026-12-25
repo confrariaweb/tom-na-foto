@@ -43,6 +43,15 @@ test("as frases só se repetem depois que todas saíram", () => {
   assert.equal(TOTAL_FRASES, 30);
   for (let v = 0; v < 20; v++) assert.equal(new Set(Array.from({ length: 30 }, proximaFrase)).size, 30);
 });
+test("quando a IA clareia ou escurece a foto toda, o Tom volta à luz da original", () => {
+  for (const [g, o] of [[1.15, 0], [0.85, 0], [1, -20], [1, 20]]) {
+    const depois = cena({ tom: true });
+    for (let p = 0; p < depois.data.length; p++) if (p % 4 !== 3) depois.data[p] = depois.data[p] * g + o;
+    const { cor } = analisar(cena(), depois);
+    const verde = (60 * g + o) * cor[1][0] + cor[1][1];
+    assert.ok(Math.abs(verde - 60) < 3, `ganho ${g}, nível ${o}: ${verde}`);
+  }
+});
 test("avisa quando a IA devolve a foto sem o Tom", () => {
   assert.equal(analisar(cena(), cena({ dx: 2 })).cobertura, 0);
 });

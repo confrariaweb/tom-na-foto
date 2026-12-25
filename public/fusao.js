@@ -34,7 +34,14 @@ function borrar(m, w, h, r) {
 // Um ponto (x, y) da original corresponde a (cx + (x-cx)*s + dx, ...) na gerada.
 export function alinhar(orig, ger) {
   const { w, h } = orig;
-  const a = borrar(luz(orig), w, h, 1), b = borrar(luz(ger), w, h, 1);
+  // Compara contornos, não claridade: se a IA clareou a foto, os contornos
+  // continuam no mesmo lugar.
+  const raio = Math.max(4, Math.round(Math.max(w, h) * 0.02));
+  const contornos = (img) => {
+    const l = borrar(luz(img), w, h, 1), media = borrar(l, w, h, raio);
+    return l.map((v, i) => v - media[i]);
+  };
+  const a = contornos(orig), b = contornos(ger);
   const cx = w / 2, cy = h / 2;
   const custo = (s, dx, dy, passo) => {
     let soma = 0, n = 0;
@@ -79,24 +86,54 @@ export function aplicarAlinhamento(orig, ger, { s, dx, dy }) {
 }
 
 // Ganho e deslocamento por canal que levam as cores da gerada às da original,
-// ignorando a área onde as duas são muito diferentes (o Tom).
-export function ajustarCor(orig, ger) {
-  let cor = [[1, 0], [1, 0], [1, 0]];
-  for (const limite of [120, 60, 40]) {
-    cor = cor.map((_, k) => {
-      let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-      for (let p = 0; p < orig.data.length; p += 4) {
-        let dif = 0;
-        for (let j = 0; j < 3; j++)
-          dif = Math.max(dif, Math.abs(ger.data[p + j] * cor[j][0] + cor[j][1] - orig.data[p + j]));
-        if (dif > limite) continue;
-        const x = ger.data[p + k], y = orig.data[p + k];
-        n++; sx += x; sy += y; sxx += x * x; sxy += x * y;
+// ignorando onde as duas são muito diferentes (o Tom). O que sobra de erro aqui
+// aparece como iluminação errada nele, então:
+// - compara versões borradas, para o grão não achatar o contraste;
+// - começa pela mediana das diferenças, para não errar quando a IA clareou tudo;
+// - "onde" limita a conta à vizinhança do Tom, que é a luz que importa para ele.
+export function ajustarCor(orig, ger, onde = null, inicial = null) {
+  const { w, h } = orig, total = w * h;
+  const canal = (img, k) => {
+    const c = new Float32Array(total);
+    for (let i = 0; i < total; i++) c[i] = img.data[i * 4 + k];
+    return borrar(c, w, h, 2);
+  };
+  const o = [0, 1, 2].map((k) => canal(orig, k)), g = [0, 1, 2].map((k) => canal(ger, k));
+  // Preto total e branco estourado perderam a informação de luz: ficam fora da conta.
+  let corte = new Float32Array(total);
+  for (let i = 0; i < total; i++)
+    for (let k = 0; k < 3; k++) {
+      const a = orig.data[i * 4 + k], b = ger.data[i * 4 + k];
+      if (a < 3 || b < 3 || a > 252 || b > 252) corte[i] = 1;
+    }
+  corte = borrar(corte, w, h, 2);
+  const serve = (i) => corte[i] < 0.02;
+  let cor = inicial ?? [0, 1, 2].map((k) => {
+    const d = [];
+    for (let i = 0; i < total; i += 7) if (serve(i)) d.push(o[k][i] - g[k][i]);
+    return [1, d.length ? d.sort((a, b) => a - b)[d.length >> 1] : 0];
+  });
+  for (const limite of inicial ? [30, 25] : [60, 40, 30, 25]) {
+    const usar = new Uint8Array(total);
+    let n = 0;
+    for (let i = 0; i < total; i++) {
+      if ((onde && !onde[i]) || !serve(i)) continue;
+      let dif = 0;
+      for (let k = 0; k < 3; k++) dif = Math.max(dif, Math.abs(g[k][i] * cor[k][0] + cor[k][1] - o[k][i]));
+      if (dif <= limite) { usar[i] = 1; n++; }
+    }
+    if (n < 500) return cor;
+    cor = cor.map(([ganho], k) => {
+      let sx = 0, sy = 0, sxx = 0, syy = 0;
+      for (let i = 0; i < total; i++) {
+        if (!usar[i]) continue;
+        const x = g[k][i], y = o[k][i];
+        sx += x; sy += y; sxx += x * x; syy += y * y;
       }
-      const den = n * sxx - sx * sx;
-      if (n < 500 || den < n * n * 20) return [1, 0];
-      const g = Math.min(1.25, Math.max(0.8, (n * sxy - sx * sy) / den));
-      return [g, (sy - g * sx) / n];
+      const mx = sx / n, my = sy / n, vx = sxx / n - mx * mx, vy = syy / n - my * my;
+      // Em área lisa não dá para medir contraste: mantém o ganho e acerta só o nível.
+      if (vx > 60 && vy > 60) ganho = Math.min(1.35, Math.max(0.74, Math.sqrt(vy / vx)));
+      return [ganho, my - ganho * mx];
     });
   }
   return cor;
@@ -173,14 +210,34 @@ export function acharTom(orig, ger, cor) {
     if (!m[i] && !borda.has(vazio.rot[i])) m[i] = 1;
     area += m[i];
   }
+  // A sombra que ele faz no chão e nos vizinhos é uma diferença fraca, abaixo do
+  // corte. Sem ela o Tom parece colado, então o recorte avança por ela, só ali perto.
+  let frente = [];
+  for (let i = 0; i < total; i++) if (m[i]) frente.push(i);
+  for (let passo = Math.round(Math.max(w, h) * 0.05); passo > 0 && frente.length; passo--) {
+    const nova = [];
+    for (const i of frente) {
+      const x = i % w;
+      for (const k of [x > 0 && i - 1, x < w - 1 && i + 1, i >= w && i - w, i < total - w && i + w])
+        if (k !== false && !m[k] && dif[k] > 14) { m[k] = 1; area++; nova.push(k); }
+    }
+    frente = nova;
+  }
   // Transição suave: 1 dentro do recorte, 0 logo depois da margem.
-  const suave = borrar(m, w, h, 3).map((v) => (v < 0.02 ? 0 : v));
+  const suave = borrar(borrar(m, w, h, 3), w, h, 2).map((v) => (v < 0.02 ? 0 : v));
   return { mascara: suave, cobertura: area / total };
 }
 
 export function analisar(orig, ger) {
   const alinhamento = alinhar(orig, ger);
   const alinhada = aplicarAlinhamento(orig, ger, alinhamento);
-  const cor = ajustarCor(orig, alinhada);
+  const geral = ajustarCor(orig, alinhada);
+  const primeira = acharTom(orig, alinhada, geral);
+  if (!primeira.cobertura) return { alinhamento, cor: geral, ...primeira };
+  // Segunda passada: acerta a luz pela vizinhança do Tom e refaz o recorte.
+  const { w, h } = orig;
+  const perto = borrar(primeira.mascara, w, h, Math.round(Math.max(w, h) * 0.1));
+  const onde = perto.map((v, i) => (v > 0.02 && primeira.mascara[i] === 0 ? 1 : 0));
+  const cor = ajustarCor(orig, alinhada, onde, geral);
   return { alinhamento, cor, ...acharTom(orig, alinhada, cor) };
 }
