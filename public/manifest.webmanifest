@@ -1,15 +1,30 @@
 {
+  "id": "/",
+  "scope": "/",
   "name": "Tom na Foto",
   "short_name": "Tom na Foto",
-  "description": "Coloca o Tom nas fotos em que ele não saiu.",
+  "description": "Ninguém mais tira foto sem o Tom.",
   "lang": "pt-BR",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFC42E",
   "theme_color": "#FFC42E",
   "icons": [
-    { "src": "/icones/192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icones/512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icones/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icones/192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icones/512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icones/512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

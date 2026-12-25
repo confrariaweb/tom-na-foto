@@ -4,8 +4,8 @@
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html { background: var(--sol); color: var(--noite); font: 500 1.0625rem/1.45 Figtree, system-ui, sans-serif; }
-body { min-height: 100dvh; padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom)); }
-main { max-width: 35rem; margin: 0 auto; display: grid; gap: 1.25rem; }
+body { min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; gap: 1.5rem; padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom)); }
+main { width: 100%; max-width: 35rem; margin: 0 auto; align-content: start; display: grid; gap: 1.25rem; }
 h1 { font: 400 clamp(1.4rem, 9.9vw, 3.9rem)/1 Bowlby, Impact, sans-serif; white-space: nowrap; display: flex; align-items: center; gap: .2em; }
 h1 img { height: 1.75em; width: auto; flex: none; }
 header p { margin-top: .6rem; font-size: 1.1875rem; }
@@ -35,8 +35,12 @@ button.forte:hover { background: #3A2F70; }
 .acoes .forte { flex: 1 1 100%; }
 .acoes button { flex: 1 1 auto; }
 
+footer { width: 100%; max-width: 35rem; margin: 0 auto; min-height: 3rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 700; }
+#instalar { padding-inline: .9rem; }
+
 @media (min-width: 62rem) {
+  footer { max-width: 68rem; }
   h1 { font-size: min(4.6vw, 3.3rem); }
-  main { max-width: 68rem; min-height: calc(100dvh - 2.5rem); grid-template-columns: 1fr 1.25fr; gap: 3.5rem; align-items: center; }
+  main { max-width: 68rem; align-content: center; grid-template-columns: 1fr 1.25fr; gap: 3.5rem; align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) { #chegando { animation: none; left: 38%; } }

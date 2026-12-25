@@ -1,6 +1,7 @@
 import { preparar, juntar, paraBlob } from "./imagem.js";
 import { proximaFrase } from "./frases.js";
 
+const iphone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const $ = (id) => document.getElementById(id);
 
 let foto = null;         // { original, envio, proporcao, corte }
@@ -86,7 +87,6 @@ $("salvar").onclick = baixar;
 async function baixar() {
   const arquivo = new File([await paraBlob(resultado)], `com-o-tom-${Date.now()}.jpg`, { type: "image/jpeg" });
   // No iPhone, o download comum vai para Arquivos; pelo menu dá para salvar em Fotos.
-  const iphone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (iphone && navigator.canShare?.({ files: [arquivo] })) {
     try { await navigator.share({ files: [arquivo] }); return; } catch (e) { if (e.name === "AbortError") return; }
   }
@@ -95,6 +95,20 @@ async function baixar() {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   avisar("Foto baixada.");
 }
+
+// Instalação: Android e computador têm uma janela própria; no iPhone é pelo menu.
+let pedido = null;
+const instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+$("instalar").hidden = instalado || !iphone;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pedido = e; $("instalar").hidden = false; });
+addEventListener("appinstalled", () => { $("instalar").hidden = true; });
+$("instalar").onclick = async () => {
+  if (!pedido) return avisar("Toque no botão Compartilhar do navegador (o quadrado com a seta) e depois em \"Adicionar à Tela de Início\".");
+  pedido.prompt();
+  const { outcome } = await pedido.userChoice;
+  pedido = null; // o navegador só deixa usar cada pedido uma vez
+  if (outcome === "accepted") $("instalar").hidden = true;
+};
 
 mostrar();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
