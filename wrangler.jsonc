@@ -10,11 +10,10 @@
   "ratelimits": [
     { "name": "LIMITE", "namespace_id": "7301", "simple": { "limit": 40, "period": 60 } }
   ],
-  "vars": {
-    "MODELO": "google/gemini-nano-banana-3",
-    "RESOLUCAO": "2K",
-    "LIMITE_DIARIO": "30"
-  },
+  // MODELO, RESOLUCAO e LIMITE_DIARIO são mudados no painel da Cloudflare, em
+  // Settings > Variables and Secrets. Não os declare aqui: o deploy sobrescreveria.
+  // Sem nada no painel, valem os padrões de src/worker.js.
+  "keep_vars": true,
   // OPENROUTER_API_KEY é um segredo: cadastre no painel da Cloudflare.
   "observability": { "enabled": true }
 }

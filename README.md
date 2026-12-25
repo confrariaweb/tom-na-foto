@@ -30,13 +30,15 @@ O app não tem login: quem abre o endereço usa os créditos do OpenRouter. A re
 
 Com `tomnafoto.com.br` registrado, adicione-o à Cloudflare e troque os servidores DNS no Registro.br pelos que ela indicar. Quando o domínio ficar ativo, abra o Worker em Settings, Domains & Routes, e adicione-o como Custom Domain.
 
-## Ajustes (`wrangler.jsonc`)
+## Ajustes
 
-| Variável | Para que serve |
-| --- | --- |
-| `MODELO` | Modelo do OpenRouter. Alternativa: `openai/gpt-image-2.6-sunburst` |
-| `RESOLUCAO` | `1K` (mais barato), `2K` ou `4K` |
-| `LIMITE_DIARIO` | Máximo de fotos por dia, somando todo mundo |
+No Worker, em Settings, Variables and Secrets, como **Text**. O deploy não apaga o que estiver lá.
+
+| Variável | Padrão | Opções |
+| --- | --- | --- |
+| `MODELO` | `google/gemini-nano-banana-3` | `google/gemini-3.1-flash-lite-image`, `meta/muse-image-2`, `bytedance-seed/seedream-5-5`, `openai/gpt-image-2.6-sunburst` |
+| `RESOLUCAO` | `2K` | `1K` ou `4K`, se o modelo aceitar |
+| `LIMITE_DIARIO` | `30` | Máximo de fotos por dia, somando todo mundo |
 
 O texto que orienta a IA e a lista de poses ficam em `src/prompt.js`.
 

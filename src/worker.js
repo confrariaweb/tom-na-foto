@@ -4,16 +4,28 @@ import tom from "./referencias/tom.txt";
 // A única referência do Tom é a imagem inteira de src/referencias/tom-original.jpg,
 // em base64 e sem recompressão. O app não tem como receber outras.
 
-// Opções dos links de teste (/?teste=lite). Sem o parâmetro, vale o wrangler.jsonc.
+// Padrões, usados quando a variável não existe no painel da Cloudflare.
+const PADRAO = { MODELO: "google/gemini-nano-banana-3", RESOLUCAO: "2K", LIMITE_DIARIO: 30 };
+
+// O que cada modelo exige, para poder trocar só o MODELO no painel.
+const AJUSTES = {
+  "google/gemini-3.1-flash-lite-image": { resolution: "1K" }, // só gera em 1K
+  "meta/muse-image-2": { resolution: "1K" }, // em 2K a Meta pode recusar por excesso de pixels
+};
+function ajustes(modelo, resolucao) {
+  // Os da OpenAI recusam "resolution"; quem define o nível de detalhe é "quality".
+  if (modelo.startsWith("openai/")) return { quality: "high" };
+  return AJUSTES[modelo] ?? { resolution: resolucao };
+}
+
+// Opções dos links de teste (/?teste=lite). Sem o parâmetro, vale o painel.
 const TESTES = {
   atual: {},
   "1k": { resolucao: "1K" },
-  lite: { modelo: "google/gemini-3.1-flash-lite-image", resolucao: "1K" },
-  // Em 2K a Meta pode recusar por excesso de pixels.
-  muse: { modelo: "meta/muse-image-2", resolucao: "1K" },
+  lite: { modelo: "google/gemini-3.1-flash-lite-image" },
+  muse: { modelo: "meta/muse-image-2" },
   seedream: { modelo: "bytedance-seed/seedream-5-5", resolucao: "2K" },
-  // O GPT recusa "resolution"; quem define o nível de detalhe é "quality".
-  gpt: { modelo: "openai/gpt-image-2.6-sunburst", resolucao: undefined, qualidade: "high" },
+  gpt: { modelo: "openai/gpt-image-2.6-sunburst" },
 };
 
 const PROPORCOES = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
@@ -35,7 +47,7 @@ async function prepararBanco(db) {
 }
 
 const hoje = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-const limiteDiario = (env) => Number(env.LIMITE_DIARIO) || 30;
+const limiteDiario = (env) => Number(env.LIMITE_DIARIO) || PADRAO.LIMITE_DIARIO;
 
 async function lerFoto(request, maximo) {
   if (Number(request.headers.get("content-length")) > maximo) return null;
@@ -80,7 +92,11 @@ async function colocarTom(request, env, url) {
   if (!PROPORCOES.includes(proporcao)) return erro("Formato de foto não aceito.", 400);
   const teste = url.searchParams.get("teste");
   if (teste && !Object.hasOwn(TESTES, teste)) return erro("Esse teste não existe.", 400);
-  const { modelo, resolucao, qualidade } = { modelo: env.MODELO, resolucao: env.RESOLUCAO, ...TESTES[teste] };
+  const { modelo, resolucao } = {
+    modelo: env.MODELO?.trim() || PADRAO.MODELO,
+    resolucao: env.RESOLUCAO?.trim() || PADRAO.RESOLUCAO,
+    ...TESTES[teste],
+  };
   const foto = await lerFoto(request, MAX_FOTO);
   if (!foto) return erro("Não deu para ler essa foto. Tente outra, em JPG ou PNG.", 400);
 
@@ -102,8 +118,7 @@ async function colocarTom(request, env, url) {
   const cabeca = JSON.stringify({
     model: modelo,
     prompt: montarPrompt(pose),
-    resolution: resolucao,
-    quality: qualidade,
+    ...ajustes(modelo, resolucao),
     aspect_ratio: proporcao,
     n: 1,
   }).slice(0, -1);
