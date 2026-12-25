@@ -35,7 +35,7 @@ function mostrar() {
   $("trocar").hidden = !foto || ocupado;
   for (const id of ["salvar", "outra"]) $(id).hidden = !resultado || ocupado;
   $("chamada").textContent = resultado && !ocupado ? "Achamos!" : ocupado ? "Procurando…"
-    : foto ? "Falta ele aqui." : "Escolha uma foto em que ele não saiu.";
+    : foto ? "Falta ele aqui." : "Escolha uma foto sem o Tom.";
   if (foto) {
     const fonte = resultado && !ocupado ? resultado : foto.original;
     const c = $("foto");
