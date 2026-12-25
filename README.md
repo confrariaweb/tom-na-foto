@@ -14,7 +14,7 @@ As fotos do grupo não ficam guardadas no Worker. Só as de referência do Tom f
 
 1. Em Workers & Pages, crie um Worker a partir deste repositório. Comando de deploy: `npx wrangler deploy`. O nome precisa ser `tom-na-foto`. O banco D1 é criado no primeiro deploy.
 2. No Worker, em Settings, Variables and Secrets, cadastre como **Secret** o `OPENROUTER_API_KEY`: a chave do OpenRouter. Vale criar uma só para este app, com limite de crédito.
-3. Abra o endereço do Worker, e adicione as fotos do Tom.
+3. Abra o endereço do Worker e adicione as fotos do Tom.
 
 ## Acesso
 
