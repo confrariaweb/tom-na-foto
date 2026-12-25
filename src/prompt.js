@@ -41,24 +41,18 @@ export function novaPose(recentes = []) {
   return `${gesto}|${expressao}`;
 }
 
-const ANGULOS = {
-  rosto: "close-up of his face from the front. This is the main reference for his identity",
-  perfil: "seen from the side; if there is a second figure, it is Tom himself from behind",
-  corpo: "his full body, showing build and height",
-  sorriso: "another photo of him, with a different expression",
-};
-
-export function montarPrompt(slots, pose) {
+export function montarPrompt(pose) {
   const [gesto, expressao] = pose.split("|");
-  const refs = slots.map((s, i) => `- Image ${i + 2}: Tom, ${ANGULOS[s]}.`).join("\n");
   return `Edit image 1 by adding exactly one person to it: Tom, an adult friend of the group.
 
 Image 1 is the photo to edit. The other images are only references of what Tom looks like:
-${refs}
+- Image 2: Tom, close-up of his face. This is the main reference for his identity.
+- Image 3: Tom, full body from the front, showing his build and proportions.
+- Image 4: Tom again, from the side and from behind.
 
 TOM'S IDENTITY (most important)
 - The references all show the same single man. Add him only once.
-- He must be immediately recognizable as the same man in the references: same face shape, eyes, nose, mouth, ears, hairline, hair, facial hair, skin tone, age, marks, glasses if he wears them, and body build.
+- He must be immediately recognizable as the same man in the references: same face shape, eyes, nose, mouth, ears, hairline, hair, facial hair, skin tone, age, marks and body build. He does not wear glasses.
 - Do not beautify, slim, rejuvenate or stylize him. Correct anatomy, natural hands with five fingers.
 - Do not copy the background, lighting or pose of the references.
 
@@ -67,14 +61,17 @@ WHERE AND HOW HE APPEARS
 - Group: he is part of the group, beside or behind someone, at the same distance from the camera. One person: he is right next to them, side by side or hugging. Nobody: he is posing in the scene.
 - Use free space. If there is little, place him partly behind someone or cropped by the frame edge. Never cover anyone's face.
 - Suggested gesture, only if it suits the scene: ${gesto}. Expression: ${expressao}. If they do not suit the scene, choose something natural that does.
-- Dress him in modest everyday clothes that suit the occasion and weather of image 1, different from the reference photos, with no logos or text.
 - Match image 1's perspective, scale, light direction, shadows, color, focus, grain and sharpness, so he looks photographed there with the same camera.
 
-EVERYTHING ELSE STAYS IDENTICAL
+HIS CLOTHES CAN CHANGE
+- The navy t-shirt and jeans in the references are only an example, not part of who he is. Dress him in modest everyday clothes that suit the occasion, place and weather of image 1, with no logos or text.
+- Only clothes and shoes may change. His face, hair, beard, body and age never change.
+
+EVERYTHING ELSE IN IMAGE 1 STAYS IDENTICAL (as strict as his identity)
 - Same framing, crop, zoom and camera angle. Do not move, shift or rescale anything.
 - Do not remove, add, replace, move or retouch any other person, face, pose, clothing, object, text or background detail.
 - Do not change colors, exposure or sharpness of the photo.
 - The only differences allowed are Tom and the contact shadows he casts.
 
-Return only the edited photo.`;
+Before returning, check: Tom is unmistakably the man in the references, everyone and everything from image 1 is still there and unchanged, and exactly one person was added. Return only the edited photo.`;
 }

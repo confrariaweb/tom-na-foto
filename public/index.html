@@ -20,9 +20,7 @@
     <p id="chamada">Escolha uma foto em que ele não saiu.</p>
   </header>
 
-  <button id="recarregar" class="forte" hidden>Tentar de novo</button>
-
-  <section id="palco" hidden>
+  <section id="palco">
     <button id="moldura" type="button" aria-label="Escolher foto">
       <svg id="turma" viewBox="0 0 400 260" aria-hidden="true">
         <g fill="#241C4A">
@@ -41,25 +39,14 @@
     <input id="arquivo" type="file" accept="image/*" hidden>
     <p id="aviso" role="status"></p>
     <div class="acoes">
-      <button id="colocar" class="forte" hidden>Colocar o Tom</button>
-      <button id="salvar" class="forte" hidden>Salvar foto</button>
-      <button id="comparar" aria-pressed="false" hidden>Ver sem o Tom</button>
-      <button id="outra" hidden>Tentar outra pose</button>
-      <button id="versao" hidden>Usar a versão inteira da IA</button>
+      <button id="colocar" class="forte" hidden>Gerar foto com o Tom</button>
+      <button id="salvar" class="forte" hidden>Baixar foto</button>
+      <button id="outra" hidden>Gerar de novo</button>
       <button id="trocar" hidden>Trocar foto</button>
     </div>
-    <footer><button id="abrirTom" class="link">Fotos do Tom</button><span id="restantes"></span></footer>
   </section>
 </main>
 
-<dialog id="tom" aria-labelledby="tituloTom">
-  <h2 id="tituloTom">Fotos do Tom</h2>
-  <p>É por elas que a IA conhece o Tom. O app já vem com três. Para trocar, toque na foto e escolha outra nítida, com boa luz e só ele.</p>
-  <div id="vagas"></div>
-  <p id="avisoTom" role="status"></p>
-  <button id="fecharTom" class="forte">Pronto</button>
-  <input id="arquivoTom" type="file" accept="image/*" hidden>
-</dialog>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

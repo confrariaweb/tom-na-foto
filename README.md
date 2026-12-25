@@ -5,22 +5,26 @@ App (navegador e PWA) que coloca o Tom nas fotos em que ele não saiu.
 ## Como funciona
 
 1. O navegador prepara a foto e manda para o Worker.
-2. O Worker junta as fotos de referência do Tom (guardadas no D1), sorteia uma pose que não saiu nas últimas 10 fotos e chama o modelo no OpenRouter.
+2. O Worker junta a referência do Tom, sorteia uma pose que não saiu nas últimas 10 fotos e chama o modelo no OpenRouter.
 3. O navegador compara o resultado com a original, recorta só a região do Tom e cola na foto original. O resto continua sendo a original.
 
-As referências padrão do Tom ficam em `src/referencias/` e fazem parte do código, então **mantenha este repositório privado**. Uma foto enviada pelo app substitui a padrão.
+A única referência do Tom é `src/referencias/tom-original.jpg`. Os arquivos `.txt` ao lado são os quadros dela, sem os letreiros, no formato que vai para a IA. O app não aceita outras referências.
 
-As fotos do grupo não ficam guardadas no Worker. Só as de referência ficam.
+Nenhuma foto é guardada: a pessoa gera, baixa e pronto. O banco D1 só tem números e as últimas poses.
+
+## Quantas fotos já foram geradas
+
+Abra `/api/contagem` no endereço do app: total, hoje e por dia.
 
 ## Publicar na Cloudflare
 
 1. Em Workers & Pages, crie um Worker a partir deste repositório. Comando de deploy: `npx wrangler deploy`. O nome precisa ser `tom-na-foto`. O banco D1 é criado no primeiro deploy.
 2. No Worker, em Settings, Variables and Secrets, cadastre como **Secret** o `OPENROUTER_API_KEY`: a chave do OpenRouter. Vale criar uma só para este app, com limite de crédito.
-3. Abra o endereço do Worker e coloque a primeira foto.
+3. Abra o endereço do Worker e escolha uma foto.
 
 ## Acesso
 
-O app não tem login: quem abre o endereço usa os créditos do OpenRouter e pode ver e trocar as fotos do Tom. A restrição de acesso é feita fora dele, na infraestrutura. Ela precisa cobrir todos os endereços do Worker, inclusive o `workers.dev` e os de preview.
+O app não tem login: quem abre o endereço usa os créditos do OpenRouter. A restrição de acesso é feita fora dele, na infraestrutura. Ela precisa cobrir todos os endereços do Worker, inclusive o `workers.dev` e os de preview.
 
 ## Domínio
 

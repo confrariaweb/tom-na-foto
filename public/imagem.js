@@ -34,8 +34,6 @@ export function reduzir(img, lado) {
   return c;
 }
 
-export const paraReferencia = async (blob) => reduzir(await abrir(blob), 1024).toDataURL("image/jpeg", 0.88);
-
 // O modelo só trabalha em proporções fixas. Completamos as bordas espelhando a
 // foto até a proporção mais próxima e guardamos onde ela ficou, para recortar na volta.
 export async function preparar(blob) {
@@ -76,9 +74,9 @@ export async function juntar({ original, corte }, blobGerado) {
   const [pg, g2] = tela(po.width, po.height);
   g2.drawImage(gerada, 0, 0, pg.width, pg.height);
   const { alinhamento: { s, dx, dy }, cor, mascara, cobertura } = analisar(pixels(po), pixels(pg));
-  // Sem mudança visível, ou mudança em quase tudo: não há recorte confiável.
-  if (cobertura < 0.004) return { semTom: true, gerada };
-  if (cobertura > 0.7) return { gerada, final: gerada, fiel: false };
+  if (cobertura < 0.004) throw new Error("A IA devolveu a foto sem o Tom. Tente de novo.");
+  // Mudança em quase tudo: não há como separar o Tom e manter o resto da original.
+  if (cobertura > 0.7) throw new Error("A IA mexeu na foto toda, então descartamos o resultado. Tente de novo.");
 
   const [cam, gc] = tela(W, H);
   const k = W / po.width;
@@ -106,7 +104,7 @@ export async function juntar({ original, corte }, blobGerado) {
   const [final, gf] = tela(W, H);
   gf.drawImage(original, 0, 0);
   gf.drawImage(cam, 0, 0);
-  return { gerada, final, fiel: true };
+  return final;
 }
 
 export const paraBlob = (c) => new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.95));

@@ -3,14 +3,12 @@ import rosto from "./referencias/rosto.txt";
 import perfil from "./referencias/perfil.txt";
 import corpo from "./referencias/corpo.txt";
 
-// Referências que já vêm com o app. Ficam aqui, e não em public/, para não
-// virarem arquivos com endereço próprio. Uma foto enviada pelo app substitui a do mesmo lugar.
-const PADRAO = { rosto, perfil, corpo };
+// A única referência do Tom: os quadros de src/referencias/tom-original.jpg, sem os
+// letreiros. O app não tem como receber outras.
+const TOM = [rosto, corpo, perfil];
 
-const SLOTS = ["rosto", "perfil", "corpo", "sorriso"];
 const PROPORCOES = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
 const FOTO_VALIDA = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
-const MAX_REFERENCIA = 1_400_000;
 const MAX_FOTO = 6_000_000;
 
 const json = (dados, status = 200) =>
@@ -21,7 +19,6 @@ let bancoPronto = false;
 async function prepararBanco(db) {
   if (bancoPronto) return;
   await db.batch([
-    db.prepare("CREATE TABLE IF NOT EXISTS tom (slot TEXT PRIMARY KEY, foto TEXT NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS uso (dia TEXT PRIMARY KEY, total INTEGER NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS poses (id INTEGER PRIMARY KEY AUTOINCREMENT, pose TEXT NOT NULL)"),
   ]);
@@ -37,40 +34,14 @@ async function lerFoto(request, maximo) {
   return texto.length <= maximo && FOTO_VALIDA.test(texto) ? texto : null;
 }
 
-async function estado(env) {
-  const [fotos, uso] = await env.DB.batch([
-    env.DB.prepare("SELECT slot FROM tom"),
-    env.DB.prepare("SELECT total FROM uso WHERE dia = ?").bind(hoje()),
-  ]);
-  const usadas = uso.results[0]?.total ?? 0;
+// Só números, para curiosidade do dono. Nenhuma foto é guardada.
+async function contagem(env) {
+  const { results } = await env.DB.prepare("SELECT dia, total FROM uso WHERE total > 0 ORDER BY dia DESC").all();
   return json({
-    fotos: [...new Set([...Object.keys(PADRAO), ...fotos.results.map((f) => f.slot)])],
-    trocadas: fotos.results.map((f) => f.slot),
-    restantes: Math.max(0, limiteDiario(env) - usadas),
+    fotos_geradas: results.reduce((soma, d) => soma + d.total, 0),
+    hoje: results.find((d) => d.dia === hoje())?.total ?? 0,
+    por_dia: Object.fromEntries(results.map((d) => [d.dia, d.total])),
   });
-}
-
-async function fotosDoTom(request, env, slot) {
-  if (!SLOTS.includes(slot)) return erro("Essa foto não existe.", 404);
-  if (request.method === "GET") {
-    const linha = await env.DB.prepare("SELECT foto FROM tom WHERE slot = ?").bind(slot).first();
-    const foto = linha?.foto ?? PADRAO[slot];
-    if (!foto) return erro("Essa foto não existe.", 404);
-    return new Response(foto, { headers: { "content-type": "text/plain", "cache-control": "no-store" } });
-  }
-  if (request.method === "PUT") {
-    const foto = await lerFoto(request, MAX_REFERENCIA);
-    if (!foto) return erro("Não deu para usar essa foto. Tente outra, em JPG ou PNG.", 400);
-    await env.DB.prepare(
-      "INSERT INTO tom (slot, foto) VALUES (?1, ?2) ON CONFLICT(slot) DO UPDATE SET foto = ?2",
-    ).bind(slot, foto).run();
-    return json({ ok: true });
-  }
-  if (request.method === "DELETE") {
-    await env.DB.prepare("DELETE FROM tom WHERE slot = ?").bind(slot).run();
-    return json({ ok: true });
-  }
-  return erro("Método não aceito.", 405);
 }
 
 const devolverUso = (env, dia) =>
@@ -91,12 +62,7 @@ async function colocarTom(request, env, url) {
   const foto = await lerFoto(request, MAX_FOTO);
   if (!foto) return erro("Não deu para ler essa foto. Tente outra, em JPG ou PNG.", 400);
 
-  const [tom, poses] = await env.DB.batch([
-    env.DB.prepare("SELECT slot, foto FROM tom"),
-    env.DB.prepare("SELECT pose FROM poses ORDER BY id DESC LIMIT 10"),
-  ]);
-  const fotos = { ...PADRAO, ...Object.fromEntries(tom.results.map((t) => [t.slot, t.foto])) };
-  const refs = SLOTS.filter((s) => fotos[s]).map((slot) => ({ slot, foto: fotos[slot] }));
+  const poses = await env.DB.prepare("SELECT pose FROM poses ORDER BY id DESC LIMIT 10").all();
 
   const dia = hoje();
   const { total } = await env.DB.prepare(
@@ -113,12 +79,12 @@ async function colocarTom(request, env, url) {
   const imagem = (f) => `{"type":"image_url","image_url":{"url":"${f}"}}`;
   const cabeca = JSON.stringify({
     model: env.MODELO,
-    prompt: montarPrompt(refs.map((r) => r.slot), pose),
+    prompt: montarPrompt(pose),
     resolution: env.RESOLUCAO,
     aspect_ratio: proporcao,
     n: 1,
   }).slice(0, -1);
-  const corpo = `${cabeca},"input_references":[${[foto, ...refs.map((r) => r.foto)].map(imagem).join(",")}]}`;
+  const corpo = `${cabeca},"input_references":[${[foto, ...TOM].map(imagem).join(",")}]}`;
 
   let resposta;
   try {
@@ -159,9 +125,8 @@ export default {
         return erro("Muitas tentativas seguidas. Espere um minuto.", 429);
 
       await prepararBanco(env.DB);
-      const [, , rota, slot] = url.pathname.split("/");
-      if (rota === "estado" && request.method === "GET") return await estado(env);
-      if (rota === "tom") return await fotosDoTom(request, env, slot);
+      const [, , rota] = url.pathname.split("/");
+      if (rota === "contagem" && request.method === "GET") return await contagem(env);
       if (rota === "foto" && request.method === "POST") return await colocarTom(request, env, url);
       return erro("Não encontrado.", 404);
     } catch (e) {
