@@ -1,4 +1,4 @@
-# Cadê o Tom?
+# Tom na Foto
 
 App (navegador e PWA) que coloca o Tom nas fotos em que ele não saiu.
 
@@ -12,11 +12,15 @@ As fotos do grupo não ficam guardadas no Worker. Só as de referência do Tom f
 
 ## Publicar na Cloudflare
 
-1. Em Workers & Pages, crie um Worker a partir deste repositório. Comando de deploy: `npx wrangler deploy`. O nome precisa ser `cade-o-tom`. O banco D1 é criado no primeiro deploy.
+1. Em Workers & Pages, crie um Worker a partir deste repositório. Comando de deploy: `npx wrangler deploy`. O nome precisa ser `tom-na-foto`. O banco D1 é criado no primeiro deploy.
 2. No Worker, em Settings, Variables and Secrets, cadastre como **Secret**:
    - `SENHA_GRUPO`: a senha que vocês vão usar para entrar.
    - `OPENROUTER_API_KEY`: a chave do OpenRouter. Vale criar uma só para este app, com limite de crédito.
 3. Abra o endereço do Worker, entre e adicione as fotos do Tom.
+
+## Domínio
+
+Com `tomnafoto.com.br` registrado, adicione-o à Cloudflare e troque os servidores DNS no Registro.br pelos que ela indicar. Quando o domínio ficar ativo, abra o Worker em Settings, Domains & Routes, e adicione-o como Custom Domain.
 
 ## Ajustes (`wrangler.jsonc`)
 

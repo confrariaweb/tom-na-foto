@@ -124,7 +124,7 @@ async function colocarTom(request, env, url) {
       headers: {
         authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
         "content-type": "application/json",
-        "x-title": "Cade o Tom",
+        "x-title": "Tom na Foto",
       },
       body: corpo,
     });

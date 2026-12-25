@@ -1,11 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "cade-o-tom",
+  "name": "tom-na-foto",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
   // Sem database_id de propósito: o primeiro deploy cria o banco sozinho.
-  "d1_databases": [{ "binding": "DB", "database_name": "cade-o-tom" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "tom-na-foto" }],
   // Segura tentativas de adivinhar a senha e cliques em excesso.
   "ratelimits": [
     { "name": "LIMITE", "namespace_id": "7301", "simple": { "limit": 40, "period": 60 } }
