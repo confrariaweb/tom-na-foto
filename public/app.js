@@ -26,10 +26,10 @@ function avisar(texto = "", erro = false) {
 
 function mostrar() {
   $("turma").toggleAttribute("hidden", !!foto);
-  $("convite").hidden = !!foto;
+  $("escolher").hidden = !!foto;
   $("foto").hidden = !foto;
   $("moldura").disabled = ocupado;
-  $("moldura").setAttribute("aria-label", foto ? "Trocar foto" : "Escolher foto");
+  $("moldura").setAttribute("aria-label", resultado ? "Baixar foto" : foto ? "Trocar foto" : "Escolher foto");
   $("chegando").toggleAttribute("hidden", !ocupado);
   $("colocar").hidden = !foto || !!resultado || ocupado;
   $("trocar").hidden = !foto || ocupado;
@@ -44,7 +44,10 @@ function mostrar() {
   }
 }
 
-$("moldura").onclick = $("trocar").onclick = () => $("arquivo").click();
+const escolher = () => $("arquivo").click();
+$("escolher").onclick = $("trocar").onclick = escolher;
+// Com a foto pronta, tocar nela baixa; antes disso, abre a escolha.
+$("moldura").onclick = () => (resultado ? baixar() : escolher());
 $("arquivo").onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (f) await usarFoto(f); };
 async function usarFoto(arquivo) {
   if (ocupado) return;
@@ -79,7 +82,8 @@ $("colocar").onclick = $("outra").onclick = async () => {
   ocupado = false;
   avisar(mensagem, falhou); mostrar();
 };
-$("salvar").onclick = async () => {
+$("salvar").onclick = baixar;
+async function baixar() {
   const arquivo = new File([await paraBlob(resultado)], `com-o-tom-${Date.now()}.jpg`, { type: "image/jpeg" });
   // No iPhone, o download comum vai para Arquivos; pelo menu dá para salvar em Fotos.
   const iphone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -90,7 +94,7 @@ $("salvar").onclick = async () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   avisar("Foto baixada.");
-};
+}
 
 mostrar();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
